@@ -126,15 +126,16 @@ export class Player {
       const alt = Math.max(0, this.pos.y - gy);
       const baseSpeed = THREE.MathUtils.clamp(10 + alt * 0.25, 10, 50) * (run ? 2.2 : 1);
       let vy = 0;
-      if (k.has('Space') || this.flyUp) vy += 1;
-      if (k.has('KeyC') || k.has('ControlLeft') || this.flyDown) vy -= 1;
+      if (k.has('Space') || k.has('KeyE') || this.flyUp) vy += 1;
+      if (k.has('KeyC') || k.has('KeyQ') || k.has('ControlLeft') || this.flyDown) vy -= 1;
 
       const wantVel = new THREE.Vector3();
       if (moving) {
         const len = Math.hypot(fx, fz);
-        const fwdX = -Math.sin(this.yaw) * Math.cos(this.pitch * (this.firstPerson ? -1 : 0.6));
-        const fwdY = Math.sin(this.pitch * (this.firstPerson ? 1 : -0.6));
-        const fwdZ = -Math.cos(this.yaw) * Math.cos(this.pitch * (this.firstPerson ? -1 : 0.6));
+        const aimPitch = this.firstPerson ? this.pitch : -(this.pitch - 0.28);
+        const fwdX = -Math.sin(this.yaw) * Math.cos(aimPitch);
+        const fwdY = Math.sin(aimPitch);
+        const fwdZ = -Math.cos(this.yaw) * Math.cos(aimPitch);
         const rightX = Math.cos(this.yaw), rightZ = -Math.sin(this.yaw);
         wantVel.set(
           (fwdX * fz + rightX * fx) / len,

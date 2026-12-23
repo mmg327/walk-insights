@@ -88,7 +88,6 @@ async function main() {
   if (qp.has('hour')) env.hour = Number(qp.get('hour')) || env.hour;
   if (qp.get('rain') === '1') env.setRain(true);
   if (qp.has('dist')) player.dist = Number(qp.get('dist')) || player.dist;
-  if (qp.get('fly') === '1') player.toggleFly();
 
   const mini = new MiniMap(data, $('minimap'), $('bigmap-c'));
   $('loading').classList.add('hidden');
@@ -134,15 +133,15 @@ async function main() {
   player.onFlyChange = (f) => {
     $('btn-fly').classList.toggle('active', f);
     $('fly-btns').classList.toggle('hidden', !f);
-    toast(f ? 'Flight mode! 🕊️<small>Space/C (or ▲/▼) to climb &amp; dive</small>' : 'Back on foot');
+    toast(f ? 'Flight mode! 🕊️<small>Space/C or E/Q (▲/▼ on mobile) to climb &amp; dive</small>' : 'Back on foot');
   };
+  if (qp.get('fly') === '1') player.toggleFly();
   $('btn-fly').addEventListener('click', () => player.toggleFly());
   const holdBtn = (el, onChange) => {
-    el.addEventListener('touchstart', (e) => { e.preventDefault(); onChange(true); }, { passive: false });
-    el.addEventListener('touchend', () => onChange(false));
-    el.addEventListener('touchcancel', () => onChange(false));
-    el.addEventListener('mousedown', () => onChange(true));
-    addEventListener('mouseup', () => onChange(false));
+    el.addEventListener('pointerdown', (e) => { e.preventDefault(); el.setPointerCapture?.(e.pointerId); onChange(true); });
+    el.addEventListener('pointerup', () => onChange(false));
+    el.addEventListener('pointercancel', () => onChange(false));
+    el.addEventListener('lostpointercapture', () => onChange(false));
   };
   holdBtn($('btn-up'), (v) => (player.flyUp = v));
   holdBtn($('btn-down'), (v) => (player.flyDown = v));
