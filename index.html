@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Walk INSIGHTS 3D</title>
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <canvas id="c"></canvas>
+
+  <div id="loading">
+    <div class="box">
+      <h1 id="load-title">Walk INSIGHTS 3D</h1>
+      <p id="load-msg">Loading ARPA-I INSIGHTS LiDAR…</p>
+      <div class="bar"><div id="load-bar"></div></div>
+    </div>
+  </div>
+
+  <div id="hud" class="hidden">
+    <div id="title">Walk INSIGHTS 3D</div>
+    <div id="status">
+      <span id="clock">--:--</span>
+      <span id="weather">☀️ Clear</span>
+      <span id="alt"></span>
+      <span id="place"></span>
+    </div>
+    <div id="help">
+      <b>WASD</b> walk/fly · <b>Shift</b> jog/boost · <b>F</b> fly · <b>Space/C</b> up/down · <b>Drag</b> look · <b>Wheel</b> zoom<br />
+      <b>V</b> first-person · <b>R</b> rain · <b>T</b> time speed · <b>[ ]</b> change hour · <b>M</b> big map · <b>H</b> hide help
+    </div>
+    <div id="touch-ui">
+      <div id="joy"><div id="joy-knob"></div></div>
+      <div id="fly-btns" class="hidden">
+        <button id="btn-up" title="Ascend">▲</button>
+        <button id="btn-down" title="Descend">▼</button>
+      </div>
+      <div id="touch-btns">
+        <button id="btn-fly" title="Fly">🕊️</button>
+        <button id="btn-map" title="Map">🗺️</button>
+        <button id="btn-view" title="1st/3rd person">👁️</button>
+        <button id="btn-rain" title="Rain">🌧️</button>
+        <button id="btn-hour" title="+2 hours">🕒</button>
+        <button id="btn-jog" title="Jog/Boost">🏃</button>
+      </div>
+    </div>
+    <canvas id="minimap" width="200" height="200"></canvas>
+    <div id="toast"></div>
+  </div>
+
+  <div id="bigmap" class="hidden"><canvas id="bigmap-c"></canvas><div class="hint">Click to teleport · M to close</div></div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
