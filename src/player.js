@@ -155,8 +155,8 @@ export class Player {
         this.pos.x = THREE.MathUtils.clamp(this.pos.x, b.minX + 10, b.maxX - 10);
         this.pos.z = THREE.MathUtils.clamp(this.pos.z, b.minZ + 10, b.maxZ - 10);
       }
-      const minY = this.world.ground(this.pos.x, this.pos.z) + 0.5;
-      this.pos.y = THREE.MathUtils.clamp(this.pos.y, minY, 650);
+      const minY = gy + 0.5;
+      this.pos.y = THREE.MathUtils.clamp(this.pos.y, minY, gy + 650);
 
       const spd = this.vel.length();
       c.g.position.copy(this.pos);
