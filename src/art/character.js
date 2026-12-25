@@ -180,16 +180,16 @@ export function createCharacter() {
   const mats = {
     skin: makeMat(0xdcb090, 0.65, 0.02),
     hair: makeMat(0x2b211a, 0.85, 0.02),
-    jacket: makeMat(0xc45a2d, 0.72, 0.04),
-    jacketTrim: makeMat(0x252b32, 0.78, 0.05),
-    jeans: makeMat(0x2a3f59, 0.86, 0.02),
-    jeansCuff: makeMat(0x223348, 0.88, 0.02),
-    sneaker: makeMat(0x364454, 0.74, 0.04),
+    jacket: makeMat(0x2d4154, 0.72, 0.04),
+    jacketTrim: makeMat(0x1f252c, 0.78, 0.05),
+    jeans: makeMat(0x28364a, 0.86, 0.02),
+    jeansCuff: makeMat(0x202b3b, 0.88, 0.02),
+    sneaker: makeMat(0x36404a, 0.74, 0.04),
     sneakerAccent: makeMat(0x202730, 0.7, 0.06),
-    sole: makeMat(0xebebe8, 0.65, 0.02),
-    backpack: makeMat(0x2e3b36, 0.8, 0.05),
-    packAccent: makeMat(0x1b221f, 0.75, 0.08),
-    cap: makeMat(0x22384c, 0.76, 0.04),
+    sole: makeMat(0xd0d0cc, 0.72, 0.02),
+    backpack: makeMat(0x785e46, 0.82, 0.04),
+    packAccent: makeMat(0x4a392a, 0.78, 0.06),
+    cap: makeMat(0x222932, 0.76, 0.04),
   };
 
   const legL = buildLeg(-1, mats);

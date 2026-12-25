@@ -126,8 +126,19 @@ async function main() {
     bm.classList.toggle('hidden');
     if (!bm.classList.contains('hidden')) mini.drawBig(player.pos.x, player.pos.z);
   };
+  const syncRainUI = () => {
+    $('btn-rain').classList.toggle('active', env.raining);
+    $('d-rain')?.classList.toggle('active', env.raining);
+  };
+  const syncViewUI = () => {
+    $('btn-view').classList.toggle('active', player.firstPerson);
+    $('d-view')?.classList.toggle('active', player.firstPerson);
+  };
+  const doRain = () => { env.setRain(!env.raining); syncRainUI(); toast(env.raining ? 'Rain on 🌧️' : 'Clear skies ☀️'); };
+  const doView = () => { player.toggleView(); syncViewUI(); toast(player.firstPerson ? 'First-person view' : 'Third-person view'); };
+
   addEventListener('keydown', (e) => {
-    if (e.code === 'KeyR') { env.setRain(!env.raining); $('btn-rain').classList.toggle('active', env.raining); toast(env.raining ? 'Rain on 🌧️' : 'Clear skies ☀️'); }
+    if (e.code === 'KeyR') doRain();
     if (e.code === 'KeyT') { speedIdx = (speedIdx + 1) % speeds.length; env.timeScale = speeds[speedIdx]; toast(env.timeScale ? `Time ×${env.timeScale}` : 'Time paused'); }
     if (e.code === 'BracketRight') env.hour = (env.hour + 1) % 24;
     if (e.code === 'BracketLeft') env.hour = (env.hour + 23) % 24;
@@ -136,26 +147,40 @@ async function main() {
   });
   $('minimap').addEventListener('click', toggleBigMap);
   $('btn-map').addEventListener('click', toggleBigMap);
-  $('btn-view').addEventListener('click', () => {
-    player.toggleView();
-    $('btn-view').classList.toggle('active', player.firstPerson);
-    toast(player.firstPerson ? 'First-person view' : 'Third-person view');
-  });
-  $('btn-rain').addEventListener('click', () => {
-    env.setRain(!env.raining);
-    $('btn-rain').classList.toggle('active', env.raining);
-    toast(env.raining ? 'Rain on 🌧️' : 'Clear skies ☀️');
-  });
+  $('d-map').addEventListener('click', toggleBigMap);
+  $('btn-view').addEventListener('click', doView);
+  $('d-view').addEventListener('click', doView);
+  $('btn-rain').addEventListener('click', doRain);
+  $('d-rain').addEventListener('click', doRain);
   $('btn-hour').addEventListener('click', () => { env.hour = (env.hour + 2) % 24; });
+  $('d-hour').addEventListener('click', () => { env.hour = (env.hour + 2) % 24; });
   $('btn-jog').addEventListener('click', () => {
     player.jogToggle = !player.jogToggle;
     $('btn-jog').classList.toggle('active', player.jogToggle);
   });
   player.onFlyChange = (f) => {
     $('btn-fly').classList.toggle('active', f);
+    $('d-fly')?.classList.toggle('active', f);
     $('fly-btns').classList.toggle('hidden', !f);
     toast(f ? 'Flight mode! 🕊️<small>Space/C or E/Q (▲/▼ on mobile) to climb &amp; dive</small>' : 'Back on foot');
   };
+  $('d-fly').addEventListener('click', () => player.toggleFly());
+  const JUMPS = {
+    civic: () => { if (player.flying) player.toggleFly(); player.teleport(112, 248, -1.35); toast('Civic Center Park'); },
+    capitol: () => { if (player.flying) player.toggleFly(); player.teleport(175, 251, -1.57); toast('Colorado State Capitol'); },
+    downtown: () => { if (player.flying) player.toggleFly(); player.teleport(95, -80, 0.15); toast('Broadway & 16th St'); },
+    museum: () => { if (player.flying) player.toggleFly(); player.teleport(-12, 465, 1.5); toast('Denver Art Museum'); },
+    skyline: () => {
+      if (!player.flying) player.toggleFly();
+      player.teleport(-110, 330, -0.65);
+      player.pos.y = world.ground(-110, 330) + 95;
+      player.camera.position.set(-116, player.pos.y + 4, 338);
+      toast('Skyline Flyover 🕊️');
+    },
+  };
+  document.querySelectorAll('#quickbar [data-jump]').forEach((btn) => {
+    btn.addEventListener('click', () => JUMPS[btn.dataset.jump]?.());
+  });
   if (qp.get('fly') === '1') {
     player.toggleFly();
     if (qp.has('alt')) {

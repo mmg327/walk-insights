@@ -61,22 +61,22 @@ for (const b of world.buildings) {
   }
 }
 
-// Also remove sharp local spikes (>2.2m above median of 5x5 valid neighborhood)
+// Also remove sharp local spikes (>0.85m above median of 7x7 valid neighborhood)
 const tmp = new Float32Array(elev);
-for (let j = 2; j < h - 2; j++) {
-  for (let i = 2; i < w - 2; i++) {
+for (let j = 3; j < h - 3; j++) {
+  for (let i = 3; i < w - 3; i++) {
     const k = j * w + i;
     if (!mask[k]) continue;
     const vals = [];
-    for (let dj = -2; dj <= 2; dj++)
-      for (let di = -2; di <= 2; di++) {
+    for (let dj = -3; dj <= 3; dj++)
+      for (let di = -3; di <= 3; di++) {
         const nk = (j + dj) * w + (i + di);
         if (mask[nk]) vals.push(tmp[nk]);
       }
-    if (vals.length >= 5) {
+    if (vals.length >= 9) {
       vals.sort((a, b) => a - b);
       const med = vals[vals.length >> 1];
-      if (Math.abs(tmp[k] - med) > 2.0) mask[k] = 0;
+      if (Math.abs(tmp[k] - med) > 0.85) mask[k] = 0;
     }
   }
 }
@@ -108,12 +108,16 @@ for (let pass = 0; pass < 160; pass++) {
   if (changed === 0 && pass > 40) break;
 }
 
-// 3. Light 1-pass smoothing (preserving natural slopes without stair-stepping)
-const out = new Float32Array(filled);
-for (let j = 1; j < h - 1; j++) {
-  for (let i = 1; i < w - 1; i++) {
-    const k = j * w + i;
-    out[k] = (filled[k] * 4 + filled[k - 1] + filled[k + 1] + filled[k - w] + filled[k + w]) / 8;
+// 3. Gentle 3-pass smoothing so sidewalks & intersections have zero lumpy bumps
+let out = new Float32Array(filled);
+for (let p = 0; p < 3; p++) {
+  const prev = out;
+  out = new Float32Array(prev);
+  for (let j = 1; j < h - 1; j++) {
+    for (let i = 1; i < w - 1; i++) {
+      const k = j * w + i;
+      out[k] = (prev[k] * 4 + prev[k - 1] + prev[k + 1] + prev[k - w] + prev[k + w]) / 8;
+    }
   }
 }
 

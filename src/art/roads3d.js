@@ -220,17 +220,20 @@ export function build3DRoads(roads = [], areas = [], groundAt = () => 0, groundM
   const crosswalkGeos = [];
   const grassGeos = [];
 
+  const carTypes = new Set(['motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'unclassified', 'residential', 'living_street']);
   for (const road of roads) {
+    const kind = String(road.t ?? road.kind ?? '').toLowerCase();
+    if (kind && !carTypes.has(kind)) continue;
     const pts = extractPts(road);
     if (pts.length < 2) continue;
-    const halfW = (road.width ?? 8.0) * 0.5;
+    const halfW = (road.width ?? road.w ?? 8.0) * 0.5;
 
-    const roadGeo = buildRibbonGeo(pts, halfW, 0.04, groundAt, 0.09);
+    const roadGeo = buildRibbonGeo(pts, halfW, 0.14, groundAt, 0.09, 2.5);
     if (roadGeo) asphaltGeos.push(roadGeo);
 
     // Left & right raised 3D concrete curbs + flanking sidewalk strips
     for (const side of [-1, 1]) {
-      const curbGeo = buildCurbStripGeo(pts, side * halfW, 0.22, 0.17, 0.03, groundAt);
+      const curbGeo = buildCurbStripGeo(pts, side * halfW, 0.24, 0.28, 0.12, groundAt, 2.5);
       if (curbGeo) curbGeos.push(curbGeo);
 
       const swPts = [];
@@ -245,7 +248,7 @@ export function build3DRoads(roads = [], areas = [], groundAt = () => 0, groundM
         const swOff = (halfW + 1.25) * side;
         swPts.push({ x: pts[i].x + nx * swOff, z: pts[i].z + nz * swOff });
       }
-      const swGeo = buildRibbonGeo(swPts, 1.05, 0.15, groundAt, 0.14);
+      const swGeo = buildRibbonGeo(swPts, 1.05, 0.25, groundAt, 0.14, 2.5);
       if (swGeo) sidewalkGeos.push(swGeo);
     }
 
@@ -272,7 +275,7 @@ export function build3DRoads(roads = [], areas = [], groundAt = () => 0, groundM
         const bar = new THREE.PlaneGeometry(0.45, 2.2);
         bar.rotateX(-Math.PI * 0.5);
         bar.rotateY(Math.atan2(ux, uz));
-        bar.translate(sx, groundAt(sx, sz) + 0.06, sz);
+        bar.translate(sx, groundAt(sx, sz) + 0.18, sz);
         crosswalkGeos.push(bar);
       }
     }

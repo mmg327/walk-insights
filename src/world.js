@@ -4,6 +4,8 @@ import { buildRealisticTrees } from './art/trees.js';
 import { buildStreetlights, buildTrafficSignals, buildStreetFurniture } from './art/props.js';
 import { buildPowerLines } from './art/powerlines.js';
 import { buildRoofDetails } from './art/roofDetails.js';
+import { createRoadAndGroundMaterials } from './art/groundMaterials.js';
+import { build3DRoads } from './art/roads3d.js';
 
 export function hash(n) {
   n = (n ^ 61) ^ (n >>> 16);
@@ -188,6 +190,19 @@ export async function buildTerrainMesh(data, hf, renderer) {
   skirt.position.set(cx, edgeY, cz);
   group.add(skirt);
 
+  // Crisp 3D PBR asphalt roads, raised 3D granite curbs, concrete sidewalks, and zebra crosswalks
+  // Pass areas=[] so parks, lawns & plazas retain the real 36cm aerial orthophoto!
+  const roadMaterials = createRoadAndGroundMaterials();
+  for (const m of [roadMaterials.sidewalk, roadMaterials.crosswalk, roadMaterials.curb]) {
+    m.polygonOffset = true;
+    m.polygonOffsetFactor = -2;
+    m.polygonOffsetUnits = -2;
+  }
+  const roadList = (data.roads || []).map((r) => ({ ...r, t: r.kind, w: r.width || 9, p: r.pts }));
+  const roads3d = build3DRoads(roadList, [], (x, z) => hf.at(x, z), roadMaterials);
+  group.add(roads3d);
+  groundMats.push(roadMaterials.asphalt);
+
   // Far plains skirt beyond 6km
   const far = new THREE.Mesh(
     new THREE.PlaneGeometry(36000, 36000),
@@ -203,7 +218,7 @@ export async function buildTerrainMesh(data, hf, renderer) {
 // ------------------------------------------------------------ Buildings + Storefronts + Aerial & LiDAR 3D Roofs
 export function buildBuildings(data, hf, contextTex, lidarRoofs = []) {
   const matMap = createFacadeMaterials();
-  const styles = ['glassTower', 'historicBrick', 'concreteOffice', 'limestoneCivic', 'retailStorefront'];
+  const styles = ['glassTower', 'bronzeTower', 'silverTower', 'historicBrick', 'concreteOffice', 'limestoneCivic', 'retailStorefront'];
   const buckets = Object.fromEntries(styles.map((s) => [s, { pos: [], nor: [], uv: [], col: [] }]));
   const roofs = { pos: [], nor: [], uv: [], col: [] };
   const domeRoofs = { pos: [], nor: [], uv: [] }; // metallic gold dome on State Capitol
@@ -229,7 +244,7 @@ export function buildBuildings(data, hf, contextTex, lidarRoofs = []) {
       const len = Math.hypot(bx - ax, bz - az);
       if (len < 0.01) continue;
       const nx = -(bz - az) / len, nz = (bx - ax) / len;
-      const u0 = u / 3.4, u1 = (u + len) / 3.4;
+      const u0 = u / 2.7, u1 = (u + len) / 2.7;
       const v0 = (y0 - base) / floorH + vOff, v1 = (y1 - base) / floorH + vOff;
       W.pos.push(ax, y0, az, bx, y0, bz, bx, y1, bz, ax, y0, az, bx, y1, bz, ax, y1, az);
       for (let k = 0; k < 6; k++) { W.nor.push(nx, 0, nz); W.col.push(col.r, col.g, col.b); }
@@ -257,10 +272,16 @@ export function buildBuildings(data, hf, contextTex, lidarRoofs = []) {
 
     let style = 'concreteOffice';
     if (isCivic) style = 'limestoneCivic';
-    else if (totalH > 42) style = seed < 0.74 ? 'glassTower' : 'concreteOffice';
-    else if (b.type === 'retail' || b.type === 'commercial') style = seed < 0.6 ? 'historicBrick' : 'limestoneCivic';
-    else if (totalH < 24) style = seed < 0.58 ? 'historicBrick' : 'limestoneCivic';
-    else style = seed < 0.45 ? 'glassTower' : seed < 0.75 ? 'concreteOffice' : 'historicBrick';
+    else if (totalH > 40) {
+      style = seed < 0.34 ? 'glassTower' : seed < 0.64 ? 'bronzeTower' : seed < 0.86 ? 'silverTower' : 'concreteOffice';
+    } else if (b.type === 'retail' || b.type === 'commercial') {
+      style = seed < 0.55 ? 'historicBrick' : 'limestoneCivic';
+    } else if (totalH < 24) {
+      style = seed < 0.56 ? 'historicBrick' : seed < 0.82 ? 'limestoneCivic' : 'concreteOffice';
+    } else {
+      style = seed < 0.28 ? 'glassTower' : seed < 0.52 ? 'bronzeTower' : seed < 0.72 ? 'concreteOffice' : 'historicBrick';
+    }
+    const floorH = 3.2 + (seed * 0.9);
 
     tmp.setHSL(seed * 0.06, 0.05, 0.91 + seed * 0.09);
     const col = tmp.clone();
@@ -305,9 +326,9 @@ export function buildBuildings(data, hf, contextTex, lidarRoofs = []) {
           Ws.uv.push(u0, 0, u1, 0, u1, 8, u0, 0, u1, 8, u0, 8);
           u += len;
         }
-        pushWallBand(buckets[style], poly, gfTop, tierTop, base, col, Math.floor(seed * 8), 3.6);
+        pushWallBand(buckets[style], poly, gfTop, tierTop, base, col, Math.floor(seed * 8), floorH);
       } else {
-        pushWallBand(buckets[style], poly, curBottom, tierTop, base, col, Math.floor(seed * 8), 3.6);
+        pushWallBand(buckets[style], poly, curBottom, tierTop, base, col, Math.floor(seed * 8), floorH);
       }
       curBottom = tierTop;
     }

@@ -58,6 +58,9 @@ function createAsphaltMaterial() {
     roughnessMap: makeCanvasTexture(rough.canvas, { srgb: false, repeatX: 6, repeatY: 6 }),
     roughness: 0.92,
     metalness: 0.04,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
+    polygonOffsetUnits: -1,
   });
 
   // Rain puddle shader hook

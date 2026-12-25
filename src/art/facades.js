@@ -587,113 +587,164 @@ function buildLimestoneCivic() {
 }
 
 /**
- * 5. Warm ground-floor retail & cafe storefront with display windows, awning, and signage band.
+ * 5. Refined urban ground-floor retail & lobby storefront (dark granite, bronze framing, recessed display glass).
  */
 function buildRetailStorefront() {
   const buf = createPBRBuffers();
   const rng = mulberry32(505);
 
-  // Upper facade fascia / signage band (top 22%)
-  const signH = Math.floor(SIZE * 0.22);
-  buf.albedo.ctx.fillStyle = '#20262e';
+  // Architectural dark granite fascia & cornice band (top 20%)
+  const signH = Math.floor(SIZE * 0.20);
+  buf.albedo.ctx.fillStyle = '#2d3136';
   buf.albedo.ctx.fillRect(0, 0, SIZE, signH);
-  buf.rough.ctx.fillStyle = 'rgb(110,110,110)';
+  buf.rough.ctx.fillStyle = 'rgb(155,155,155)';
   buf.rough.ctx.fillRect(0, 0, SIZE, signH);
-  buf.metal.ctx.fillStyle = 'rgb(140,140,140)';
+  buf.metal.ctx.fillStyle = 'rgb(75,78,82)';
   buf.metal.ctx.fillRect(0, 0, SIZE, signH);
-  fillHeightRect(buf.height, 0, 0, SIZE, signH, 0.72);
+  fillHeightRect(buf.height, 0, 0, SIZE, signH, 0.78);
 
-  // Subtle backlit signage bars
-  for (let b = 0; b < 2; b++) {
-    const bx = b * (SIZE / 2) + 34;
-    const bw = SIZE / 2 - 68;
-    buf.albedo.ctx.fillStyle = b === 0 ? '#e6d8bd' : '#d8e3e8';
-    buf.albedo.ctx.fillRect(bx, 32, bw, 42);
-    buf.emissive.ctx.fillStyle = b === 0 ? 'rgba(255,215,150,0.65)' : 'rgba(215,235,255,0.55)';
-    buf.emissive.ctx.fillRect(bx, 32, bw, 42);
-    fillHeightRect(buf.height, bx, 32, bw, 42, 0.82);
-  }
+  // Subtle architectural stone reveal line + understated dark metal canopy overhang (y: signH to signH + 28)
+  const canopyY = signH;
+  const canopyH = 26;
+  const canGrad = buf.albedo.ctx.createLinearGradient(0, canopyY, 0, canopyY + canopyH);
+  canGrad.addColorStop(0, '#3a3f45');
+  canGrad.addColorStop(0.7, '#22262b');
+  canGrad.addColorStop(1, '#14171a');
+  buf.albedo.ctx.fillStyle = canGrad;
+  buf.albedo.ctx.fillRect(0, canopyY, SIZE, canopyH);
+  buf.rough.ctx.fillStyle = 'rgb(115,115,115)';
+  buf.rough.ctx.fillRect(0, canopyY, SIZE, canopyH);
+  buf.metal.ctx.fillStyle = 'rgb(175,175,180)';
+  buf.metal.ctx.fillRect(0, canopyY, SIZE, canopyH);
+  fillHeightRect(buf.height, 0, canopyY, SIZE, canopyH, 0.94);
 
-  // Striped fabric awning (y: signH to signH + 64)
-  const awningY = signH;
-  const awningH = 66;
-  const stripeW = 32;
-  for (let x = 0; x < SIZE; x += stripeW) {
-    const isAccent = (x / stripeW) % 2 === 0;
-    const grad = buf.albedo.ctx.createLinearGradient(0, awningY, 0, awningY + awningH);
-    grad.addColorStop(0, isAccent ? '#8d2b24' : '#e6dfd3');
-    grad.addColorStop(0.85, isAccent ? '#6b1e18' : '#c8bfae');
-    grad.addColorStop(1, isAccent ? '#48130f' : '#9c9385');
-    buf.albedo.ctx.fillStyle = grad;
-    buf.albedo.ctx.fillRect(x, awningY, stripeW, awningH);
-  }
-  buf.rough.ctx.fillStyle = 'rgb(225,225,225)';
-  buf.rough.ctx.fillRect(0, awningY, SIZE, awningH);
-  fillHeightRect(buf.height, 0, awningY, SIZE, awningH, 0.94);
-
-  // Scalloped awning valance shadow below awning
-  const dispY = awningY + awningH;
-  const kickH = 64;
+  const dispY = canopyY + canopyH;
+  const kickH = 54;
   const dispH = SIZE - dispY - kickH;
 
-  // Storefront pilasters & framing
-  buf.albedo.ctx.fillStyle = '#2b241f';
+  // Polished stone pilasters & anodized bronze mullions
+  buf.albedo.ctx.fillStyle = '#3c3935';
   buf.albedo.ctx.fillRect(0, dispY, SIZE, dispH);
-  buf.metal.ctx.fillStyle = 'rgb(160,135,95)';
+  buf.rough.ctx.fillStyle = 'rgb(145,145,145)';
+  buf.rough.ctx.fillRect(0, dispY, SIZE, dispH);
+  buf.metal.ctx.fillStyle = 'rgb(95,88,78)';
   buf.metal.ctx.fillRect(0, dispY, SIZE, dispH);
   fillHeightRect(buf.height, 0, dispY, SIZE, dispH, 0.78);
 
-  // 3 wide display windows
+  // 3 tall architectural plate-glass storefront bays + transom bar
   const bays = 3;
   const bayW = SIZE / bays;
   for (let i = 0; i < bays; i++) {
-    const wx = i * bayW + 14;
-    const ww = bayW - 28;
-    const wy = dispY + 10;
+    const wx = i * bayW + 18;
+    const ww = bayW - 36;
+    const wy = dispY + 12;
     const wh = dispH - 18;
-    drawWindowInterior(buf, wx, wy, ww, wh, rng, 'retail');
+    drawWindowInterior(buf, wx, wy, ww, wh, rng, 'office');
 
-    // Interior warm display shelving silhouette
-    buf.albedo.ctx.fillStyle = 'rgba(40,26,16,0.45)';
-    buf.albedo.ctx.fillRect(wx + 8, wy + wh * 0.62, ww - 16, 6);
-    buf.albedo.ctx.fillRect(wx + 8, wy + wh * 0.82, ww - 16, 6);
+    // Fine bronze mullion & transom bar
+    buf.albedo.ctx.fillStyle = '#252320';
+    buf.albedo.ctx.fillRect(wx, wy + Math.floor(wh * 0.24), ww, 5);
+    buf.albedo.ctx.fillRect(wx + Math.floor(ww * 0.5) - 2, wy, 4, wh);
+    buf.emissive.ctx.fillStyle = '#000000';
+    buf.emissive.ctx.fillRect(wx, wy + Math.floor(wh * 0.24), ww, 5);
+    buf.emissive.ctx.fillRect(wx + Math.floor(ww * 0.5) - 2, wy, 4, wh);
   }
 
-  // Awning cast shadow across top of display windows
-  const shGrad = buf.albedo.ctx.createLinearGradient(0, dispY, 0, dispY + 38);
-  shGrad.addColorStop(0, 'rgba(0,0,0,0.48)');
+  // Soft canopy cast shadow across top of storefront glass
+  const shGrad = buf.albedo.ctx.createLinearGradient(0, dispY, 0, dispY + 42);
+  shGrad.addColorStop(0, 'rgba(0,0,0,0.52)');
   shGrad.addColorStop(1, 'rgba(0,0,0,0)');
   buf.albedo.ctx.fillStyle = shGrad;
-  buf.albedo.ctx.fillRect(0, dispY, SIZE, 38);
+  buf.albedo.ctx.fillRect(0, dispY, SIZE, 42);
 
-  // Stone / dark bronze kickplate at bottom
+  // Dark granite base plinth
   const kickY = SIZE - kickH;
-  buf.albedo.ctx.fillStyle = '#332e2a';
+  buf.albedo.ctx.fillStyle = '#383633';
   buf.albedo.ctx.fillRect(0, kickY, SIZE, kickH);
-  buf.rough.ctx.fillStyle = 'rgb(130,130,130)';
+  buf.rough.ctx.fillStyle = 'rgb(155,155,155)';
   buf.rough.ctx.fillRect(0, kickY, SIZE, kickH);
-  buf.metal.ctx.fillStyle = 'rgb(100,90,75)';
+  buf.metal.ctx.fillStyle = 'rgb(45,45,48)';
   buf.metal.ctx.fillRect(0, kickY, SIZE, kickH);
-  fillHeightRect(buf.height, 0, kickY, SIZE, kickH, 0.72);
+  fillHeightRect(buf.height, 0, kickY, SIZE, kickH, 0.74);
 
-  const mat = finalizeMaterial(buf, { normalScale: 1.25, emissiveIntensity: 0.95 });
-  return applyInteriorMappingShader(mat, { cols: 3.0, rows: 1.4, depth: 2.0 });
+  const mat = finalizeMaterial(buf, { normalScale: 1.25, emissiveIntensity: 0.65 });
+  return applyInteriorMappingShader(mat, { cols: 3.0, rows: 1.2, depth: 2.2 });
 }
 
 /**
- * Create 5 distinct architectural PBR MeshStandardMaterials with 512x512 procedural
- * albedo, normal, roughness, metalness, and emissive maps.
- * @returns {{
- *   glassTower: THREE.MeshStandardMaterial,
- *   historicBrick: THREE.MeshStandardMaterial,
- *   concreteOffice: THREE.MeshStandardMaterial,
- *   limestoneCivic: THREE.MeshStandardMaterial,
- *   retailStorefront: THREE.MeshStandardMaterial
- * }}
+ * 6. Smoked-bronze architectural curtain-wall tower (classic Denver high-rise aesthetic).
  */
+function buildBronzeTower() {
+  const buf = createPBRBuffers();
+  const rng = mulberry32(606);
+  const cols = 4, rows = 4;
+  const cellW = SIZE / cols, cellH = SIZE / rows;
+
+  buf.albedo.ctx.fillStyle = '#352d26';
+  buf.albedo.ctx.fillRect(0, 0, SIZE, SIZE);
+  buf.rough.ctx.fillStyle = 'rgb(95,95,95)';
+  buf.rough.ctx.fillRect(0, 0, SIZE, SIZE);
+  buf.metal.ctx.fillStyle = 'rgb(185,165,140)';
+  buf.metal.ctx.fillRect(0, 0, SIZE, SIZE);
+  fillHeightRect(buf.height, 0, 0, SIZE, SIZE, 0.8);
+
+  for (let r = 0; r < rows; r++) {
+    const sy = r * cellH;
+    // Warm brushed-bronze spandrel band
+    buf.albedo.ctx.fillStyle = '#473c32';
+    buf.albedo.ctx.fillRect(0, sy, SIZE, 28);
+    fillHeightRect(buf.height, 0, sy, SIZE, 28, 0.88);
+    for (let c = 0; c < cols; c++) {
+      const wx = c * cellW + 7, wy = sy + 30;
+      const ww = cellW - 14, wh = cellH - 36;
+      drawWindowInterior(buf, wx, wy, ww, wh, rng, 'tower');
+      // Subtle smoked-bronze glass tint
+      buf.albedo.ctx.fillStyle = 'rgba(72, 54, 38, 0.28)';
+      buf.albedo.ctx.fillRect(wx, wy, ww, wh);
+    }
+  }
+  const mat = finalizeMaterial(buf, { normalScale: 1.25, emissiveIntensity: 1.0 });
+  return applyInteriorMappingShader(mat, { cols: 4.0, rows: 4.0, depth: 1.7 });
+}
+
+/**
+ * 7. Sleek silver-steel & sky-blue curtain-wall tower.
+ */
+function buildSilverTower() {
+  const buf = createPBRBuffers();
+  const rng = mulberry32(707);
+  const cols = 6, rows = 4;
+  const cellW = SIZE / cols, cellH = SIZE / rows;
+
+  buf.albedo.ctx.fillStyle = '#a6b0b8';
+  buf.albedo.ctx.fillRect(0, 0, SIZE, SIZE);
+  buf.rough.ctx.fillStyle = 'rgb(75,75,75)';
+  buf.rough.ctx.fillRect(0, 0, SIZE, SIZE);
+  buf.metal.ctx.fillStyle = 'rgb(215,220,225)';
+  buf.metal.ctx.fillRect(0, 0, SIZE, SIZE);
+  fillHeightRect(buf.height, 0, 0, SIZE, SIZE, 0.84);
+
+  for (let r = 0; r < rows; r++) {
+    const sy = r * cellH;
+    buf.albedo.ctx.fillStyle = '#8b98a4';
+    buf.albedo.ctx.fillRect(0, sy, SIZE, 20);
+    for (let c = 0; c < cols; c++) {
+      const wx = c * cellW + 5, wy = sy + 22;
+      const ww = cellW - 10, wh = cellH - 27;
+      drawWindowInterior(buf, wx, wy, ww, wh, rng, 'tower');
+      buf.albedo.ctx.fillStyle = 'rgba(130, 175, 205, 0.26)';
+      buf.albedo.ctx.fillRect(wx, wy, ww, wh);
+    }
+  }
+  const mat = finalizeMaterial(buf, { normalScale: 1.15, emissiveIntensity: 1.0 });
+  return applyInteriorMappingShader(mat, { cols: 6.0, rows: 4.0, depth: 1.8 });
+}
+
 export function createFacadeMaterials() {
   return {
     glassTower: buildGlassTower(),
+    bronzeTower: buildBronzeTower(),
+    silverTower: buildSilverTower(),
     historicBrick: buildHistoricBrick(),
     concreteOffice: buildConcreteOffice(),
     limestoneCivic: buildLimestoneCivic(),
