@@ -104,6 +104,15 @@ export class Player {
     this.pos.set(x, this.world.ground(x, z) + (this.flying ? 30 : 0), z);
     this.vel.set(0, 0, 0);
     if (heading !== undefined) { this.heading = heading; this.yaw = heading; }
+    // Snap camera immediately so we never lerp 1,600m out of the ground on spawn/teleport
+    const target = new THREE.Vector3(this.pos.x, this.pos.y + 1.5, this.pos.z);
+    const off = new THREE.Vector3(
+      Math.sin(this.yaw) * Math.cos(this.pitch),
+      Math.sin(this.pitch),
+      Math.cos(this.yaw) * Math.cos(this.pitch),
+    ).multiplyScalar(this.dist);
+    this.camera.position.copy(target).add(off);
+    this.camera.lookAt(target);
   }
 
   update(dt) {

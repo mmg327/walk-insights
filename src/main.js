@@ -1,9 +1,10 @@
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { N8AOPass } from 'n8ao';
 import { HeightField, buildTerrainMesh, buildBuildings, buildInsightsProps, Collider } from './world.js';
+import { buildTraffic } from './art/traffic.js';
 import { Player } from './player.js';
 import { Environment } from './env.js';
 import { MiniMap } from './minimap.js';
@@ -14,18 +15,20 @@ const tick = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 
 
 async function main() {
   setLoad('Downloading ARPA-I INSIGHTS city…', 0.08);
-  const [data, hbuf] = await Promise.all([
+  const [data, hbuf, lidarRoofs] = await Promise.all([
     fetch('./data/world.json').then((r) => r.json()),
     fetch('./data/height.bin').then((r) => r.arrayBuffer()),
+    fetch('./data/roofs.json').then((r) => (r.ok ? r.json() : [])).catch(() => []),
   ]);
   const hf = new HeightField(data.height, data.bounds, new Int16Array(hbuf));
 
   $('title').textContent = data.city || 'Walk INSIGHTS 3D';
   $('load-title').textContent = data.city || 'Walk INSIGHTS 3D';
 
+  const qp = new URLSearchParams(location.search);
   const isMobile = matchMedia('(pointer: coarse)').matches || innerWidth < 768;
   const canvas = $('c');
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: !isMobile, logarithmicDepthBuffer: true });
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: !isMobile, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(devicePixelRatio, isMobile ? 1.5 : 2));
   renderer.setSize(innerWidth, innerHeight, false);
   renderer.shadowMap.enabled = true;
@@ -35,20 +38,32 @@ async function main() {
 
   const scene = new THREE.Scene();
   const aspect = innerWidth / innerHeight;
-  const camera = new THREE.PerspectiveCamera(aspect < 0.8 ? 75 : 60, aspect, 0.1, 25000);
+  const camera = new THREE.PerspectiveCamera(aspect < 0.8 ? 75 : 58, aspect, 0.25, 18000);
 
   const composer = new EffectComposer(renderer);
-  composer.addPass(new RenderPass(scene, camera));
-  composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.3, 0.45, 0.92));
+  // Screen-space ambient occlusion (renders beauty pass internally -> no redundant RenderPass!)
+  const n8ao = new N8AOPass(scene, camera, innerWidth, innerHeight);
+  n8ao.configuration.aoRadius = 4.2;
+  n8ao.configuration.distanceFalloff = 1.0;
+  n8ao.configuration.intensity = 2.4;
+  n8ao.configuration.aoSamples = isMobile ? 8 : 12;
+  n8ao.configuration.denoiseSamples = isMobile ? 4 : 6;
+  n8ao.configuration.halfRes = true;
+  n8ao.configuration.gammaCorrection = false;
+  composer.addPass(n8ao);
+
+  // Tasteful bloom: threshold > 1.15 so sunlit ground/shoes NEVER glow, only night lights & neon
+  composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.28, 0.4, 1.18));
   composer.addPass(new OutputPass());
 
   addEventListener('resize', () => {
     const a = innerWidth / innerHeight;
-    camera.fov = a < 0.8 ? 75 : 60;
+    camera.fov = a < 0.8 ? 75 : 58;
     camera.aspect = a;
     camera.updateProjectionMatrix();
     renderer.setSize(innerWidth, innerHeight, false);
     composer.setSize(innerWidth, innerHeight);
+    n8ao?.setSize(innerWidth, innerHeight);
   });
 
   const world = {
@@ -61,30 +76,36 @@ async function main() {
     },
   };
 
-  setLoad('Building 3D streets & curbs…', 0.28);
+  setLoad('Loading 36cm aerial orthophoto ground…', 0.28);
   await tick();
-  const terrain = buildTerrainMesh(data, hf);
+  const terrain = await buildTerrainMesh(data, hf, renderer);
   scene.add(terrain.group);
 
-  setLoad('Raising PBR buildings & parallax interiors…', 0.55);
+  setLoad('Reconstructing LiDAR 3D roofs & PBR facades…', 0.55);
   await tick();
-  const bld = buildBuildings(data, hf);
+  const bld = buildBuildings(data, hf, terrain.contextTex, lidarRoofs);
   scene.add(bld.group);
   world.collider = new Collider(bld.colliders);
 
-  setLoad('Placing LiDAR trees, lights, signals & cars…', 0.78);
+  setLoad('Placing LiDAR trees, lights, signals & traffic…', 0.78);
   await tick();
   const props = buildInsightsProps(data, hf);
   scene.add(props.group);
+  const traffic = buildTraffic(data.roads, (x, z) => hf.at(x, z), isMobile ? 24 : 44);
+  scene.add(traffic.group);
 
-  setLoad('Configuring sky & atmosphere…', 0.92);
+  setLoad('Configuring Cascaded Shadows & sky…', 0.92);
   await tick();
-  const env = new Environment(scene, renderer, isMobile);
-  const player = new Player(scene, camera, canvas, world);
-  const start = data.landmarks?.[0] || { x: 0, z: 0 };
-  player.teleport(start.x, start.z, 0.3);
+  const env = new Environment(scene, renderer, camera, isMobile);
+  env.setupMaterials(scene);
 
-  const qp = new URLSearchParams(location.search);
+  const player = new Player(scene, camera, canvas, world);
+  // Spawn on the open sunlit Broadway & Civic Center promenade looking east-northeast at the State Capitol & skyline!
+  player.teleport(112, 248, -1.35);
+
+  if (qp.has('x') && qp.has('z')) {
+    player.teleport(Number(qp.get('x')), Number(qp.get('z')), qp.has('yaw') ? Number(qp.get('yaw')) : -1.25);
+  }
   if (qp.has('hour')) env.hour = Number(qp.get('hour')) || env.hour;
   if (qp.get('rain') === '1') env.setRain(true);
   if (qp.has('dist')) player.dist = Number(qp.get('dist')) || player.dist;
@@ -95,7 +116,7 @@ async function main() {
 
   let toastT = 0;
   const toast = (html) => { $('toast').innerHTML = html; $('toast').classList.add('show'); toastT = 4; };
-  toast(`${data.city}<small>Powered by USDOT ARPA-I INSIGHTS 85 pts/m² LiDAR</small>`);
+  toast(`${data.city}<small>Civic Center Park · USDOT ARPA-I INSIGHTS LiDAR + Aerial</small>`);
   const visited = new Set();
   const speeds = [1, 10, 60, 0];
   let speedIdx = 0;
@@ -135,7 +156,13 @@ async function main() {
     $('fly-btns').classList.toggle('hidden', !f);
     toast(f ? 'Flight mode! 🕊️<small>Space/C or E/Q (▲/▼ on mobile) to climb &amp; dive</small>' : 'Back on foot');
   };
-  if (qp.get('fly') === '1') player.toggleFly();
+  if (qp.get('fly') === '1') {
+    player.toggleFly();
+    if (qp.has('alt')) {
+      player.pos.y = world.ground(player.pos.x, player.pos.z) + Number(qp.get('alt'));
+      player.camera.position.y = player.pos.y + 4;
+    }
+  }
   $('btn-fly').addEventListener('click', () => player.toggleFly());
   const holdBtn = (el, onChange) => {
     el.addEventListener('pointerdown', (e) => { e.preventDefault(); el.setPointerCapture?.(e.pointerId); onChange(true); });
@@ -181,13 +208,14 @@ async function main() {
   function frame() {
     const dt = Math.min(clock.getDelta(), 0.1);
     player.update(dt);
+    traffic.update(dt, env.night);
     env.update(dt, player.pos, {
       groundMats: terrain.groundMats,
       facadeMats: bld.facadeMats,
       lensMats: props.lensMats,
     });
     if (props.trees?.userData?.uTime) props.trees.userData.uTime.value = performance.now() * 0.001;
-    for (const fm of bld.facadeMats) if (fm.userData?.uInteriorBoost) fm.userData.uInteriorBoost.value = 0.7 + env.night * 1.4;
+    for (const fm of bld.facadeMats) if (fm.userData?.uInteriorBoost) fm.userData.uInteriorBoost.value = 0.75 + env.night * 1.5;
 
     hudT -= dt;
     if (hudT <= 0) {

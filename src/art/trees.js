@@ -72,35 +72,48 @@ function createLeafClusterTexture() {
   // Subtle central twigs
   ctx.strokeStyle = '#3f3526';
   ctx.lineCap = 'round';
-  for (let i = 0; i < 6; i++) {
-    const a = (i / 6) * Math.PI * 2 + (rng() - 0.5) * 0.3;
-    ctx.lineWidth = 4;
+  // Draw fine dark-brown radiating branchlets
+  ctx.strokeStyle = '#3d2e1e';
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 10; i++) {
+    const a = (i / 10) * Math.PI * 2 + (rng() - 0.5) * 0.28;
+    ctx.lineWidth = 2.6;
     ctx.beginPath();
     ctx.moveTo(size * 0.5, size * 0.5);
-    ctx.lineTo(size * 0.5 + Math.cos(a) * size * 0.34, size * 0.5 + Math.sin(a) * size * 0.34);
+    const bx = size * 0.5 + Math.cos(a) * size * 0.36;
+    const by = size * 0.5 + Math.sin(a) * size * 0.36;
+    ctx.lineTo(bx, by);
     ctx.stroke();
+    // sub-twigs
+    for (const sgn of [-1, 1]) {
+      const sa = a + sgn * (0.45 + rng() * 0.3);
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(size * 0.5 + Math.cos(a) * size * 0.18, size * 0.5 + Math.sin(a) * size * 0.18);
+      ctx.lineTo(size * 0.5 + Math.cos(a) * size * 0.18 + Math.cos(sa) * size * 0.16, size * 0.5 + Math.sin(a) * size * 0.18 + Math.sin(sa) * size * 0.16);
+      ctx.stroke();
+    }
   }
 
-  // Draw 68 overlapping organic leaves in a natural cluster silhouette
-  const leafCount = 68;
+  // Draw 340 small, crisp real-scale oak/elm leaves in a natural lacy botanical cluster
+  const leafCount = 340;
   for (let i = 0; i < leafCount; i++) {
-    const radial = Math.pow(rng(), 0.65) * (size * 0.38);
+    const radial = Math.pow(rng(), 0.62) * (size * 0.43);
     const theta = rng() * Math.PI * 2;
     const cx = size * 0.5 + Math.cos(theta) * radial;
     const cy = size * 0.5 + Math.sin(theta) * radial;
-    const len = 34 + rng() * 34;
-    const wid = len * (0.46 + rng() * 0.16);
-    const rot = theta + (rng() - 0.5) * 1.1;
+    const len = 13 + rng() * 14;
+    const wid = len * (0.52 + rng() * 0.22);
+    const rot = theta + (rng() - 0.5) * 1.6;
 
     ctx.save();
     ctx.translate(cx, cy);
     ctx.rotate(rot);
 
-    // Depth shading: inner leaves slightly darker, outer leaves brighter
     const depth = i / leafCount;
-    const g = Math.floor(115 + depth * 65 + (rng() - 0.5) * 24);
-    const r = Math.floor(g * (0.58 + rng() * 0.16));
-    const b = Math.floor(g * (0.34 + rng() * 0.1));
+    const g = Math.floor(96 + depth * 68 + (rng() - 0.5) * 26);
+    const r = Math.floor(g * (0.64 + rng() * 0.18));
+    const b = Math.floor(g * (0.34 + rng() * 0.10));
 
     ctx.beginPath();
     ctx.moveTo(-len * 0.45, 0);
@@ -109,19 +122,10 @@ function createLeafClusterTexture() {
     ctx.closePath();
 
     const grad = ctx.createLinearGradient(-len * 0.45, 0, len * 0.55, 0);
-    grad.addColorStop(0, `rgb(${Math.max(20, r - 18)},${Math.max(30, g - 22)},${Math.max(12, b - 10)})`);
-    grad.addColorStop(1, `rgb(${Math.min(255, r + 24)},${Math.min(255, g + 22)},${Math.min(255, b + 10)})`);
+    grad.addColorStop(0, `rgb(${Math.max(18, r - 20)},${Math.max(26, g - 24)},${Math.max(10, b - 10)})`);
+    grad.addColorStop(1, `rgb(${Math.min(255, r + 22)},${Math.min(255, g + 22)},${Math.min(255, b + 10)})`);
     ctx.fillStyle = grad;
     ctx.fill();
-
-    // Leaf midrib vein
-    ctx.strokeStyle = `rgba(${Math.min(255, r + 45)},${Math.min(255, g + 45)},${Math.min(255, b + 20)},0.45)`;
-    ctx.lineWidth = 1.6;
-    ctx.beginPath();
-    ctx.moveTo(-len * 0.4, 0);
-    ctx.lineTo(len * 0.45, 0);
-    ctx.stroke();
-
     ctx.restore();
   }
 
@@ -279,33 +283,33 @@ function applyWindSwayShader(mat, uTime) {
 }
 
 /**
- * Build unit-scaled (height=1, canopyRadius=1) deciduous wood + foliage geometries.
+ * Build naturally proportioned unit-height (height=1, crownRadius~0.42) deciduous wood + foliage geometries.
  */
 function buildDeciduousGeometries() {
   const rng = mulberry32(1111);
   const woodParts = [];
 
-  // Multi-segment curved organic trunk (0 to 0.54 height)
+  // Multi-segment curved organic trunk (0 to 0.56 height, realistic slender proportions)
   woodParts.push(
     makeTaperedBranch(
       [
         new THREE.Vector3(0, 0, 0),
-        new THREE.Vector3(0.015, 0.18, -0.01),
-        new THREE.Vector3(-0.018, 0.36, 0.015),
-        new THREE.Vector3(0.01, 0.54, 0.0),
+        new THREE.Vector3(0.008, 0.18, -0.006),
+        new THREE.Vector3(-0.01, 0.36, 0.008),
+        new THREE.Vector3(0.005, 0.56, 0.0),
       ],
-      0.078,
-      0.034,
+      0.032,
+      0.014,
       8,
       7
     )
   );
 
-  // 4 curved primary limbs + secondary twigs reaching into crown
-  for (let i = 0; i < 4; i++) {
-    const yaw = (i / 4) * Math.PI * 2 + (rng() - 0.5) * 0.45;
-    const startY = 0.36 + (i % 2) * 0.08;
-    const reach = 0.34 + rng() * 0.14;
+  // 5 curved primary limbs reaching out into the crown
+  for (let i = 0; i < 5; i++) {
+    const yaw = (i / 5) * Math.PI * 2 + (rng() - 0.5) * 0.45;
+    const startY = 0.38 + (i % 2) * 0.07;
+    const reach = 0.18 + rng() * 0.08;
     const tipY = 0.72 + rng() * 0.14;
     const cx = Math.cos(yaw);
     const cz = Math.sin(yaw);
@@ -314,32 +318,31 @@ function buildDeciduousGeometries() {
       makeTaperedBranch(
         [
           new THREE.Vector3(0, startY, 0),
-          new THREE.Vector3(cx * reach * 0.45, startY + 0.14, cz * reach * 0.45),
+          new THREE.Vector3(cx * reach * 0.45, startY + 0.12, cz * reach * 0.45),
           new THREE.Vector3(cx * reach, tipY, cz * reach),
         ],
-        0.03,
-        0.01,
+        0.013,
+        0.004,
         6,
         5
       )
     );
   }
 
-  // 24 intersecting cupped botanical leaf-sprig cards forming an organic crown (y: 0.38..1.0)
+  // 34 intersecting cupped botanical leaf-sprig cards (1:1 aspect ratio, NEVER stretched!)
   const foliageParts = [];
-  const cardCount = 24;
+  const cardCount = 34;
   for (let i = 0; i < cardCount; i++) {
-    const t = i / cardCount;
     const phi = Math.acos(1 - 2 * ((i + 0.5) / cardCount));
-    const theta = i * 2.3999632 + (rng() - 0.5) * 0.3; // golden angle
-    const rad = i < 6 ? 0.24 + rng() * 0.18 : 0.42 + rng() * 0.36;
+    const theta = i * 2.3999632 + (rng() - 0.5) * 0.3;
+    const rad = i < 8 ? 0.11 + rng() * 0.09 : 0.21 + rng() * 0.16;
 
     const cx = Math.sin(phi) * Math.cos(theta) * rad;
     const cz = Math.sin(phi) * Math.sin(theta) * rad;
-    const cy = 0.68 + Math.cos(phi) * 0.26 + (rng() - 0.5) * 0.06;
+    const cy = 0.70 + Math.cos(phi) * 0.24 + (rng() - 0.5) * 0.04;
 
-    const cardSize = 0.70 + (1 - Math.abs(t - 0.5)) * 0.26;
-    const outDir = new THREE.Vector3(cx, cy - 0.65, cz);
+    const cardSize = 0.28 + rng() * 0.12;
+    const outDir = new THREE.Vector3(cx, cy - 0.68, cz);
     if (outDir.lengthSq() < 0.001) outDir.set(0, 1, 0);
     const card = makeCuppedCard(cardSize, cardSize, outDir);
 
@@ -350,7 +353,7 @@ function buildDeciduousGeometries() {
     foliageParts.push(card);
   }
 
-  const foliageGeo = applyRadialAO(mergeNormalized(foliageParts), new THREE.Vector3(0, 0.66, 0), 0.75);
+  const foliageGeo = applyRadialAO(mergeNormalized(foliageParts), new THREE.Vector3(0, 0.68, 0), 0.38);
 
   return {
     woodGeo: mergeNormalized(woodParts),
@@ -359,30 +362,30 @@ function buildDeciduousGeometries() {
 }
 
 /**
- * Build unit-scaled (height=1, canopyRadius=1) conifer wood + foliage geometries.
+ * Build naturally proportioned unit-height (height=1, crownRadius~0.28) conifer wood + foliage geometries.
  */
 function buildConiferGeometries() {
   const rng = mulberry32(2222);
-  const trunk = new THREE.CylinderGeometry(0.015, 0.065, 0.94, 7, 2);
+  const trunk = new THREE.CylinderGeometry(0.008, 0.028, 0.94, 7, 2);
   trunk.translate(0, 0.47, 0);
 
   const foliageParts = [];
-  const tiers = 7;
+  const tiers = 8;
   for (let tier = 0; tier < tiers; tier++) {
-    const frac = tier / (tiers - 1); // 0 bottom -> 1 top
-    const y = 0.24 + frac * 0.72;
-    const tierR = (1 - frac * 0.82) * 0.92;
-    const cardsInTier = Math.max(3, Math.round(6 - frac * 3));
+    const frac = tier / (tiers - 1);
+    const y = 0.22 + frac * 0.74;
+    const tierR = (1 - frac * 0.84) * 0.28;
+    const cardsInTier = Math.max(3, Math.round(7 - frac * 3));
 
     for (let c = 0; c < cardsInTier; c++) {
       const yaw = (c / cardsInTier) * Math.PI * 2 + tier * 0.75;
-      const cardW = tierR * 1.15;
-      const cardH = 0.28 + (1 - frac) * 0.12;
+      const cardW = tierR * 1.25;
+      const cardH = Math.min(cardW * 0.95, 0.18 + (1 - frac) * 0.08);
       const outDir = new THREE.Vector3(Math.cos(yaw), 0.35, Math.sin(yaw));
       const card = makeCuppedCard(cardW, cardH, outDir);
-      card.rotateX(-0.55 - frac * 0.25);
+      card.rotateX(-0.48 - frac * 0.25);
       card.rotateY(yaw);
-      card.translate(Math.cos(yaw) * tierR * 0.38, y, Math.sin(yaw) * tierR * 0.38);
+      card.translate(Math.cos(yaw) * tierR * 0.42, y, Math.sin(yaw) * tierR * 0.42);
       foliageParts.push(card);
     }
   }
@@ -473,7 +476,9 @@ export function buildRealisticTrees(trees = [], groundAt = () => 0) {
       const gy = groundAt(t.x, t.z);
       dummy.position.set(t.x, gy - 0.08, t.z);
       dummy.rotation.set((rng() - 0.5) * 0.05, rng() * Math.PI * 2, (rng() - 0.5) * 0.05);
-      dummy.scale.set(t.r, t.h, t.r);
+      const sy = Math.min(20, t.h);
+      const sx = sy * THREE.MathUtils.clamp(t.r / (sy * 0.42), 0.82, 1.22);
+      dummy.scale.set(sx, sy, sx);
       dummy.updateMatrix();
       trunkInst.setMatrixAt(i, dummy.matrix);
       crownInst.setMatrixAt(i, dummy.matrix);
@@ -515,7 +520,9 @@ export function buildRealisticTrees(trees = [], groundAt = () => 0) {
       const gy = groundAt(t.x, t.z);
       dummy.position.set(t.x, gy - 0.08, t.z);
       dummy.rotation.set(0, rng() * Math.PI * 2, 0);
-      dummy.scale.set(t.r * 0.9, t.h, t.r * 0.9);
+      const sy = Math.min(22, t.h);
+      const sx = sy * THREE.MathUtils.clamp(t.r / (sy * 0.30), 0.82, 1.18);
+      dummy.scale.set(sx, sy, sx);
       dummy.updateMatrix();
       trunkInst.setMatrixAt(i, dummy.matrix);
       crownInst.setMatrixAt(i, dummy.matrix);

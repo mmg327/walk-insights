@@ -1,11 +1,12 @@
 import * as THREE from 'three';
 import { Sky } from 'three/addons/objects/Sky.js';
+import { CSM } from 'three/addons/csm/CSM.js';
 
 export class Environment {
-  constructor(scene, renderer, mobile = false) {
+  constructor(scene, renderer, camera, mobile = false) {
     this.scene = scene;
     this.renderer = renderer;
-    this.hour = 15.5;
+    this.hour = 15.2;
     this.timeScale = 1;
     this.raining = false;
     this.rainAmt = 0;
@@ -14,24 +15,38 @@ export class Environment {
     this.sky.scale.setScalar(20000);
     scene.add(this.sky);
     const u = this.sky.material.uniforms;
-    u.turbidity.value = 4.5; u.rayleigh.value = 1.4; u.mieCoefficient.value = 0.005; u.mieDirectionalG.value = 0.82;
+    u.turbidity.value = 3.2; u.rayleigh.value = 1.35; u.mieCoefficient.value = 0.0035; u.mieDirectionalG.value = 0.82;
 
-    this.hemi = new THREE.HemisphereLight(0xc8deff, 0x5c5346, 1.15);
+    this.hemi = new THREE.HemisphereLight(0xb8d4f8, 0x5c5346, 0.88);
     scene.add(this.hemi);
-    this.sun = new THREE.DirectionalLight(0xffffff, 2.5);
-    this.sun.castShadow = true;
-    this.sun.shadow.mapSize.set(mobile ? 1024 : 2048, mobile ? 1024 : 2048);
-    const sc = this.sun.shadow.camera;
-    sc.left = -100; sc.right = 100; sc.top = 100; sc.bottom = -100; sc.near = 1; sc.far = 900;
-    this.sun.shadow.bias = -0.0004;
-    this.sun.shadow.normalBias = 0.6;
-    scene.add(this.sun, this.sun.target);
 
-    scene.fog = new THREE.FogExp2(0xc8d8e8, 0.00065);
+    // Local warm downtown streetlamp bounce light at night so character & wet pavement stay richly lit
+    this.streetGlow = new THREE.PointLight(0xffcb88, 0, 55, 1.5);
+    scene.add(this.streetGlow);
+
+    // Cascaded Shadow Maps for crisp street-level shadows AND skyline shadows
+    this.csm = new CSM({
+      maxFar: mobile ? 380 : 680,
+      cascades: mobile ? 2 : 3,
+      mode: 'practical',
+      parent: scene,
+      shadowMapSize: mobile ? 1024 : 2048,
+      lightDirection: new THREE.Vector3(-0.6, -0.7, -0.35).normalize(),
+      lightIntensity: 2.35,
+      camera,
+      shadowBias: -0.00035,
+    });
+    this.csm.fade = true;
+    for (const l of this.csm.lights) {
+      l.shadow.normalBias = 0.45;
+    }
+
+    // Crisp Mile-High Colorado atmospheric haze (subtle, never milky whiteout)
+    scene.fog = new THREE.FogExp2(0x9cbcd9, 0.00032);
 
     // Stars
-    const sp = new Float32Array(1500 * 3);
-    for (let i = 0; i < 1500; i++) {
+    const sp = new Float32Array(1800 * 3);
+    for (let i = 0; i < 1800; i++) {
       const v = new THREE.Vector3().randomDirection();
       v.y = Math.abs(v.y) + 0.05;
       v.normalize().multiplyScalar(9000);
@@ -76,6 +91,30 @@ export class Environment {
     this.lastIblRain = -99;
   }
 
+  setupMaterials(root) {
+    const seen = new Set();
+    root.traverse((o) => {
+      if (!o.isMesh || !o.material) return;
+      const mats = Array.isArray(o.material) ? o.material : [o.material];
+      for (const m of mats) {
+        if (seen.has(m) || !(m.isMeshStandardMaterial || m.isMeshPhysicalMaterial)) continue;
+        seen.add(m);
+        const prevCompile = m.onBeforeCompile;
+        const hasCustom = prevCompile && prevCompile !== THREE.Material.prototype.onBeforeCompile;
+        this.csm.setupMaterial(m);
+        if (hasCustom) {
+          const csmCompile = m.onBeforeCompile;
+          const prevKey = m.customProgramCacheKey?.bind(m);
+          m.onBeforeCompile = (shader, renderer) => {
+            prevCompile.call(m, shader, renderer);
+            csmCompile.call(m, shader, renderer);
+          };
+          m.customProgramCacheKey = () => `${prevKey ? prevKey() : ''}|csm|${m.uuid}`;
+        }
+      }
+    });
+  }
+
   setRain(on) {
     this.raining = on;
     this.ensureAudio();
@@ -109,35 +148,42 @@ export class Environment {
     const r = this.rainAmt;
 
     const t = ((this.hour - 6) / 12) * Math.PI;
-    this.sunDir.set(Math.cos(t), Math.sin(t) * 0.82, Math.sin(Math.max(0, t)) * 0.45 + 0.2).normalize();
+    this.sunDir.set(Math.cos(t), Math.sin(t) * 0.82, Math.sin(Math.max(0, t)) * 0.45 + 0.22).normalize();
     const elev = this.sunDir.y;
-    const day = THREE.MathUtils.smoothstep(elev, -0.12, 0.15);
+    const day = THREE.MathUtils.smoothstep(elev, -0.1, 0.14);
     this.night = 1 - day;
-    const golden = THREE.MathUtils.smoothstep(elev, 0.0, 0.09) * (1 - THREE.MathUtils.smoothstep(elev, 0.12, 0.36));
+    const golden = THREE.MathUtils.smoothstep(elev, -0.02, 0.08) * (1 - THREE.MathUtils.smoothstep(elev, 0.12, 0.35));
 
     const u = this.sky.material.uniforms;
     u.sunPosition.value.copy(this.sunDir);
-    u.rayleigh.value = 1.4 + r * 2;
-    u.turbidity.value = 4.5 + r * 14;
-    u.mieCoefficient.value = 0.005 + r * 0.02;
+    u.rayleigh.value = 1.35 + r * 1.8;
+    u.turbidity.value = 3.2 + r * 12;
+    u.mieCoefficient.value = 0.0035 + r * 0.015;
 
-    this.sun.position.copy(focus).addScaledVector(this.sunDir, 400);
-    this.sun.target.position.copy(focus);
-    const sunCol = new THREE.Color(0xffffff).lerp(new THREE.Color(0xff9a52), golden);
-    this.sun.color.copy(sunCol);
-    this.sun.intensity = day * 2.6 * (1 - r * 0.72);
-    this.sun.castShadow = day > 0.05;
+    this.csm.lightDirection.copy(this.sunDir).negate();
+    const sunCol = new THREE.Color(0xfffaf2).lerp(new THREE.Color(0xff9448), golden);
+    const sunInt = day * 2.55 * (1 - r * 0.7);
+    for (const l of this.csm.lights) {
+      l.color.copy(sunCol);
+      l.intensity = sunInt;
+      l.castShadow = day > 0.05;
+    }
+    this.csm.update();
 
-    this.hemi.color.set(0xc8deff).lerp(new THREE.Color(0x28344c), this.night);
-    this.hemi.groundColor.set(0x5c5346).lerp(new THREE.Color(0x181a22), this.night);
-    this.hemi.intensity = THREE.MathUtils.lerp(1.2, 0.55, this.night) * (1 - r * 0.2);
+    this.hemi.color.set(0xb8d4f8).lerp(new THREE.Color(0x2d3f60), this.night);
+    this.hemi.groundColor.set(0x5a5042).lerp(new THREE.Color(0x232632), this.night);
+    this.hemi.intensity = THREE.MathUtils.lerp(0.88, 0.68, this.night) * (1 - r * 0.14);
 
-    const fogDay = new THREE.Color(0xc8d8e8).lerp(new THREE.Color(0xebbfa0), golden * 0.55);
-    const fogCol = fogDay.lerp(new THREE.Color(0x0d131f), this.night).lerp(new THREE.Color(this.night > 0.5 ? 0x1a2028 : 0x8a959d), r * 0.7);
+    this.streetGlow.position.set(focus.x, focus.y + 6.5, focus.z);
+    this.streetGlow.intensity = this.night * (18 + r * 8);
+
+    const fogDay = new THREE.Color(0x9cbcd9).lerp(new THREE.Color(0xdca984), golden * 0.55);
+    const fogCol = fogDay.lerp(new THREE.Color(0x0b111c), this.night).lerp(new THREE.Color(this.night > 0.5 ? 0x161c24 : 0x7b8790), r * 0.72);
     this.scene.fog.color.copy(fogCol);
-    this.scene.fog.density = 0.00065 + r * 0.0035 + this.night * 0.0004;
+    this.scene.fog.density = 0.00028 + r * 0.0028 + this.night * 0.00035;
     this.renderer.setClearColor(fogCol);
-    this.renderer.toneMappingExposure = THREE.MathUtils.lerp(0.98, 0.75, r) * THREE.MathUtils.lerp(1, 0.58, this.night);
+    // Punchy filmic exposure so skies stay blue and sunlit materials never blow out
+    this.renderer.toneMappingExposure = THREE.MathUtils.lerp(0.76, 0.66, r) * THREE.MathUtils.lerp(1, 0.82, this.night);
 
     if (Math.abs(this.hour - this.lastIblHour) > 0.1 || Math.abs(r - this.lastIblRain) > 0.08) {
       this.lastIblHour = this.hour;
@@ -150,7 +196,7 @@ export class Environment {
       iu.mieDirectionalG.value = u.mieDirectionalG.value;
       const nextRT = this.pmrem.fromScene(this.iblScene, 0.04);
       this.scene.environment = nextRT.texture;
-      this.scene.environmentIntensity = THREE.MathUtils.lerp(0.95, 0.28, this.night) * (1 - r * 0.3);
+      this.scene.environmentIntensity = THREE.MathUtils.lerp(0.82, 0.28, this.night) * (1 - r * 0.3);
       this.envRT?.dispose();
       this.envRT = nextRT;
     }
@@ -158,11 +204,11 @@ export class Environment {
     this.stars.material.opacity = Math.max(0, this.night - 0.3) * (1 - r);
     this.stars.position.copy(focus);
 
-    for (const fm of facadeMats) fm.emissiveIntensity = this.night * 1.8;
-    for (const lm of lensMats) lm.emissiveIntensity = this.night * 3.8;
+    for (const fm of facadeMats) fm.emissiveIntensity = this.night * 2.1;
+    for (const lm of lensMats) lm.emissiveIntensity = this.night * 4.2;
     for (const gm of groundMats) {
       if (gm.userData?.uRain) gm.userData.uRain.value = r;
-      gm.roughness = 0.92 - r * 0.4;
+      gm.roughness = 0.92 - r * 0.42;
     }
 
     this.rain.visible = r > 0.02;
